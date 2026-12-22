@@ -93,6 +93,10 @@ def test_undo_over_http(client):
 def test_scripts_are_served_as_scripts_whatever_the_machine_says(tmp_path):
     """On some Windows machines the registry maps .js to text/plain, which leaves a blank page."""
     import mimetypes
+
+    from fastapi.testclient import TestClient
+
+    from workfriend.api import create_app
     mimetypes.add_type("text/plain", ".js")
     r = TestClient(create_app(tmp_path)).get("/static/js/app.js")
     assert r.headers["content-type"].startswith("text/javascript")
