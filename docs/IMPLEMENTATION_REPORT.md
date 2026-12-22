@@ -10,7 +10,7 @@ The app takes a messy description to a clarified model, map, narrative and regis
 
 | Check | Result |
 |---|---|
-| Python tests (`python -m pytest`) | 106 passed |
+| Python tests (`python -m pytest`) | 107 passed |
 | Browser tests (`npm run e2e`, real server and Chromium) | 16 passed |
 | Clean install from a built wheel into an empty environment | App and assets served |
 | Real Gradio app in one process, driven in Chromium | Built a map, changed view, collapsed Finance; no page errors |

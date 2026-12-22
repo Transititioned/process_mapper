@@ -14,7 +14,7 @@ export async function boot(viewport = { width: 1440, height: 900 }) {
   const port = await new Promise((res) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port: p } = s.address(); s.close(() => res(p)); }); });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workfriend-'));
   const env = { ...process.env }; delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; // always the no-API path
-  const server = spawn(process.env.PYTHON || 'python3', ['-m', 'workfriend', '--port', port, '--data', dir], { cwd: ROOT, env, stdio: 'ignore' });
+  const server = spawn(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-m', 'workfriend', '--port', port, '--data', dir], { cwd: ROOT, env, stdio: 'ignore' });
   const url = `http://127.0.0.1:${port}/`;
   for (let i = 0; ; i++) { try { await fetch(url); break; } catch { if (i > 80) throw new Error('server did not start'); await new Promise((r) => setTimeout(r, 100)); } }
   const browser = await chromium.launch();

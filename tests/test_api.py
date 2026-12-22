@@ -88,3 +88,11 @@ def test_undo_over_http(client):
     assert len(r["project"]["model"]["nodes"]) < len(b["project"]["model"]["nodes"])
     u = client.post(f"/api/projects/{pid}/undo", json={"base_revision": 2}).json()
     assert u["project"]["model"] == b["project"]["model"]
+
+
+def test_scripts_are_served_as_scripts_whatever_the_machine_says(tmp_path):
+    """On some Windows machines the registry maps .js to text/plain, which leaves a blank page."""
+    import mimetypes
+    mimetypes.add_type("text/plain", ".js")
+    r = TestClient(create_app(tmp_path)).get("/static/js/app.js")
+    assert r.headers["content-type"].startswith("text/javascript")

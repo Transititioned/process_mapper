@@ -1,6 +1,7 @@
 """HTTP layer. Thin: parses requests, calls the service, maps errors."""
 from __future__ import annotations
 
+import mimetypes
 import os
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,9 @@ class PresetIn(BaseModel):
 def create_app(data_dir: Path | str | None = None, *, service: Service | None = None,
                allowed_hosts: list[str] | None = None, frame_ancestors: str = "'self'") -> FastAPI:
     svc = service or Service(Store(data_dir or os.environ.get("WORKFRIEND_DATA", "workfriend-data")))
+    # Windows reads these from the registry, where .js is sometimes text/plain. Browsers then refuse to run it.
+    for ext, kind in ((".js", "text/javascript"), (".css", "text/css"), (".wasm", "application/wasm"), (".svg", "image/svg+xml")):
+        mimetypes.add_type(kind, ext)
     app = FastAPI(title="WorkFriend Process Mapper", version=__version__)
     # Local tool: refusing foreign Host headers stops other websites reaching it through DNS rebinding.
     hosts = allowed_hosts or os.environ.get("WORKFRIEND_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
