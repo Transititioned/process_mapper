@@ -1,0 +1,1136 @@
+{
+ "title": "Order to payment",
+ "purpose": "How a wholesale food order moves from the customer's request to payment.",
+ "summary": "Prepared extraction of the sample",
+ "roles": [
+  {
+   "id": "customer",
+   "name": "Customer",
+   "kind": "external",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "A customer sends an order"
+    }
+   ]
+  },
+  {
+   "id": "sales",
+   "name": "Sales",
+   "group": "Office",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sales validates it"
+    }
+   ]
+  },
+  {
+   "id": "finance",
+   "name": "Finance",
+   "group": "Office",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ]
+  },
+  {
+   "id": "warehouse",
+   "name": "Warehouse",
+   "group": "Operations",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "the warehouse allocates stock"
+    }
+   ]
+  },
+  {
+   "id": "dispatch",
+   "name": "Dispatch",
+   "group": "Operations",
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ],
+   "note": "The source says the warehouse dispatches, then names Dispatch separately."
+  }
+ ],
+ "systems": [
+  {
+   "id": "sys-order",
+   "name": "Order record",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ],
+   "note": "Something is updated, but no system is named."
+  }
+ ],
+ "rules": [
+  {
+   "id": "rule-credit-hold",
+   "text": "Orders on credit hold are not shipped.",
+   "node_ids": [
+    "credit-decision",
+    "ship-order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ]
+  },
+  {
+   "id": "rule-sub-consent",
+   "text": "The customer must agree to certain substitutions.",
+   "node_ids": [
+    "customer-consent"
+   ],
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "The customer must agree to certain substitutions"
+    }
+   ],
+   "note": "'Certain' is not defined."
+  },
+  {
+   "id": "rule-invoice",
+   "text": "Only fulfilled orders are invoiced.",
+   "node_ids": [
+    "invoice-order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance invoices fulfilled orders"
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "receive-order",
+   "label": "Receive order",
+   "type": "subprocess",
+   "parent_id": null,
+   "role_id": "sales",
+   "order": 10,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "A customer sends an order"
+    }
+   ],
+   "note": "Stage grouping proposed for readability; the source does not name stages."
+  },
+  {
+   "id": "order-sent",
+   "label": "Customer sends order",
+   "type": "start",
+   "parent_id": "receive-order",
+   "role_id": "customer",
+   "order": 20,
+   "outputs": [
+    "Customer order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "A customer sends an order"
+    }
+   ]
+  },
+  {
+   "id": "validate-order",
+   "label": "Validate order",
+   "type": "task",
+   "parent_id": "receive-order",
+   "role_id": "sales",
+   "order": 30,
+   "inputs": [
+    "Customer order"
+   ],
+   "outputs": [
+    "Validated order"
+   ],
+   "system_ids": [
+    "sys-order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sales validates it"
+    }
+   ]
+  },
+  {
+   "id": "check-credit",
+   "label": "Check credit",
+   "type": "subprocess",
+   "parent_id": "receive-order",
+   "role_id": "finance",
+   "order": 40,
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ]
+  },
+  {
+   "id": "overdue-check",
+   "label": "Account overdue?",
+   "type": "decision",
+   "parent_id": "check-credit",
+   "role_id": "finance",
+   "order": 50,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ],
+   "note": "The source limits the check to overdue accounts but does not say who spots them."
+  },
+  {
+   "id": "review-credit",
+   "label": "Check customer credit",
+   "type": "task",
+   "parent_id": "check-credit",
+   "role_id": "finance",
+   "order": 60,
+   "outputs": [
+    "Credit position"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ]
+  },
+  {
+   "id": "credit-decision",
+   "label": "Release for fulfilment?",
+   "type": "decision",
+   "parent_id": "check-credit",
+   "role_id": null,
+   "order": 70,
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ],
+   "note": "A credit hold exists, but nobody is named as deciding it."
+  },
+  {
+   "id": "hold-order",
+   "label": "Keep order on credit hold",
+   "type": "task",
+   "parent_id": "check-credit",
+   "role_id": null,
+   "order": 80,
+   "exception": true,
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ],
+   "note": "What happens next to a held order is not stated."
+  },
+  {
+   "id": "fulfil-order",
+   "label": "Fulfil order",
+   "type": "subprocess",
+   "parent_id": null,
+   "role_id": "warehouse",
+   "order": 90,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "the warehouse allocates stock"
+    }
+   ],
+   "note": "Stage grouping proposed for readability; the source does not name stages."
+  },
+  {
+   "id": "check-stock",
+   "label": "Stock available?",
+   "type": "decision",
+   "parent_id": "fulfil-order",
+   "role_id": "warehouse",
+   "order": 100,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "If stock is available"
+    }
+   ],
+   "note": "Stock availability is a condition in the source; who checks it is not stated."
+  },
+  {
+   "id": "resolve-shortage",
+   "label": "Resolve shortage",
+   "type": "subprocess",
+   "parent_id": "fulfil-order",
+   "role_id": "warehouse",
+   "order": 110,
+   "exception": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ]
+  },
+  {
+   "id": "shortage-option",
+   "label": "How can the shortage be covered?",
+   "type": "decision",
+   "parent_id": "resolve-shortage",
+   "role_id": "warehouse",
+   "order": 120,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ],
+   "note": "Who chooses between options is not stated."
+  },
+  {
+   "id": "stock-transfer",
+   "label": "Arrange stock transfer",
+   "type": "task",
+   "parent_id": "resolve-shortage",
+   "role_id": "warehouse",
+   "order": 130,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ],
+   "note": "A transfer 'may be possible'; its owner is not stated."
+  },
+  {
+   "id": "propose-substitution",
+   "label": "Contact customer about substitution",
+   "type": "task",
+   "parent_id": "resolve-shortage",
+   "role_id": "sales",
+   "order": 140,
+   "outputs": [
+    "Proposed substitution"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sales may need to contact the customer"
+    }
+   ],
+   "note": "'May need to contact' does not say when."
+  },
+  {
+   "id": "customer-consent",
+   "label": "Substitution agreed?",
+   "type": "decision",
+   "parent_id": "resolve-shortage",
+   "role_id": "customer",
+   "order": 150,
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "The customer must agree to certain substitutions"
+    }
+   ]
+  },
+  {
+   "id": "pick-and-pack",
+   "label": "Pick and pack",
+   "type": "subprocess",
+   "parent_id": "fulfil-order",
+   "role_id": "warehouse",
+   "order": 160,
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "the warehouse allocates stock"
+    }
+   ]
+  },
+  {
+   "id": "allocate-stock",
+   "label": "Allocate stock",
+   "type": "task",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 170,
+   "outputs": [
+    "Allocated stock"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "the warehouse allocates stock"
+    }
+   ]
+  },
+  {
+   "id": "pick-items",
+   "label": "Pick items",
+   "type": "task",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 180,
+   "outputs": [
+    "Picked items"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "picks the items"
+    }
+   ]
+  },
+  {
+   "id": "verify-items",
+   "label": "Verify items",
+   "type": "task",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 190,
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "verifies them"
+    }
+   ]
+  },
+  {
+   "id": "quantities-match",
+   "label": "Quantities match?",
+   "type": "decision",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 200,
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Where quantities do not match, the warehouse resolves the discrepancy"
+    }
+   ]
+  },
+  {
+   "id": "resolve-discrepancy",
+   "label": "Resolve discrepancy",
+   "type": "task",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 210,
+   "exception": true,
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Where quantities do not match, the warehouse resolves the discrepancy"
+    }
+   ],
+   "note": "The warehouse resolves it, but the accountable person is not named."
+  },
+  {
+   "id": "pack-order",
+   "label": "Pack order",
+   "type": "task",
+   "parent_id": "pick-and-pack",
+   "role_id": "warehouse",
+   "order": 220,
+   "outputs": [
+    "Packed order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "packs and dispatches the order"
+    }
+   ]
+  },
+  {
+   "id": "dispatch-order",
+   "label": "Dispatch order",
+   "type": "subprocess",
+   "parent_id": "fulfil-order",
+   "role_id": "dispatch",
+   "order": 230,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ]
+  },
+  {
+   "id": "ship-order",
+   "label": "Send order out",
+   "type": "task",
+   "parent_id": "dispatch-order",
+   "role_id": "warehouse",
+   "order": 240,
+   "inputs": [
+    "Packed order"
+   ],
+   "status": "unresolved",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "packs and dispatches the order"
+    }
+   ],
+   "note": "Warehouse or Dispatch? The source supports both."
+  },
+  {
+   "id": "update-order",
+   "label": "Update order",
+   "type": "task",
+   "parent_id": "dispatch-order",
+   "role_id": "dispatch",
+   "order": 250,
+   "system_ids": [
+    "sys-order"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ]
+  },
+  {
+   "id": "send-delivery-info",
+   "label": "Send delivery information",
+   "type": "task",
+   "parent_id": "dispatch-order",
+   "role_id": "dispatch",
+   "order": 260,
+   "outputs": [
+    "Delivery information"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ]
+  },
+  {
+   "id": "receive-payment",
+   "label": "Receive payment",
+   "type": "subprocess",
+   "parent_id": null,
+   "role_id": "finance",
+   "order": 270,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Payment is received later"
+    }
+   ],
+   "note": "Stage grouping proposed for readability; the source does not name stages."
+  },
+  {
+   "id": "invoice-order",
+   "label": "Invoice fulfilled order",
+   "type": "task",
+   "parent_id": "receive-payment",
+   "role_id": "finance",
+   "order": 280,
+   "outputs": [
+    "Invoice"
+   ],
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance invoices fulfilled orders"
+    }
+   ]
+  },
+  {
+   "id": "record-payment",
+   "label": "Receive customer payment",
+   "type": "task",
+   "parent_id": "receive-payment",
+   "role_id": "finance",
+   "order": 290,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Payment is received later"
+    }
+   ],
+   "note": "Payment is stated; Finance receiving it is assumed."
+  },
+  {
+   "id": "order-complete",
+   "label": "Order paid and closed",
+   "type": "end",
+   "parent_id": "receive-payment",
+   "role_id": "finance",
+   "order": 300,
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Payment is received later"
+    }
+   ],
+   "note": "Assumed end point."
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-order-sent--validate-order",
+   "source": "order-sent",
+   "target": "validate-order",
+   "label": "",
+   "payload": "Customer order",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sales validates it"
+    }
+   ]
+  },
+  {
+   "id": "e-validate-order--overdue-check",
+   "source": "validate-order",
+   "target": "overdue-check",
+   "label": "",
+   "payload": "Validated order",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ],
+   "note": "Order of steps read from the order of sentences."
+  },
+  {
+   "id": "e-overdue-check--review-credit",
+   "source": "overdue-check",
+   "target": "review-credit",
+   "label": "Yes",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ]
+  },
+  {
+   "id": "e-overdue-check--check-stock",
+   "source": "overdue-check",
+   "target": "check-stock",
+   "label": "No",
+   "payload": "Credit clear",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance checks credit for customers with overdue accounts"
+    }
+   ],
+   "note": "Implied: other customers skip the check."
+  },
+  {
+   "id": "e-review-credit--credit-decision",
+   "source": "review-credit",
+   "target": "credit-decision",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ],
+   "note": "Order of steps read from the order of sentences."
+  },
+  {
+   "id": "e-credit-decision--check-stock",
+   "source": "credit-decision",
+   "target": "check-stock",
+   "label": "Released",
+   "payload": "Credit released",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ],
+   "note": "Implied by the no-shipping rule."
+  },
+  {
+   "id": "e-credit-decision--hold-order",
+   "source": "credit-decision",
+   "target": "hold-order",
+   "label": "Not released",
+   "payload": "",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "We don't ship orders on credit hold"
+    }
+   ]
+  },
+  {
+   "id": "e-check-stock--allocate-stock",
+   "source": "check-stock",
+   "target": "allocate-stock",
+   "label": "Yes",
+   "payload": "Stock available",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "If stock is available"
+    }
+   ]
+  },
+  {
+   "id": "e-check-stock--shortage-option",
+   "source": "check-stock",
+   "target": "shortage-option",
+   "label": "Short",
+   "payload": "Items short",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ]
+  },
+  {
+   "id": "e-shortage-option--stock-transfer",
+   "source": "shortage-option",
+   "target": "stock-transfer",
+   "label": "Transfer",
+   "payload": "",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ]
+  },
+  {
+   "id": "e-shortage-option--propose-substitution",
+   "source": "shortage-option",
+   "target": "propose-substitution",
+   "label": "Substitute",
+   "payload": "",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ]
+  },
+  {
+   "id": "e-stock-transfer--allocate-stock",
+   "source": "stock-transfer",
+   "target": "allocate-stock",
+   "label": "",
+   "payload": "Transferred stock",
+   "kind": "exception",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Sometimes items are short, and substitutions or stock transfers may be possible"
+    }
+   ],
+   "note": "Return point assumed."
+  },
+  {
+   "id": "e-propose-substitution--customer-consent",
+   "source": "propose-substitution",
+   "target": "customer-consent",
+   "label": "",
+   "payload": "Proposed substitution",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "The customer must agree to certain substitutions"
+    }
+   ]
+  },
+  {
+   "id": "e-customer-consent--allocate-stock",
+   "source": "customer-consent",
+   "target": "allocate-stock",
+   "label": "Agreed",
+   "payload": "Agreed substitute",
+   "kind": "exception",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "The customer must agree to certain substitutions"
+    }
+   ],
+   "note": "Return point assumed."
+  },
+  {
+   "id": "e-allocate-stock--pick-items",
+   "source": "allocate-stock",
+   "target": "pick-items",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "picks the items"
+    }
+   ]
+  },
+  {
+   "id": "e-pick-items--verify-items",
+   "source": "pick-items",
+   "target": "verify-items",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "verifies them"
+    }
+   ]
+  },
+  {
+   "id": "e-verify-items--quantities-match",
+   "source": "verify-items",
+   "target": "quantities-match",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Where quantities do not match, the warehouse resolves the discrepancy"
+    }
+   ]
+  },
+  {
+   "id": "e-quantities-match--pack-order",
+   "source": "quantities-match",
+   "target": "pack-order",
+   "label": "Match",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "packs and dispatches the order"
+    }
+   ]
+  },
+  {
+   "id": "e-quantities-match--resolve-discrepancy",
+   "source": "quantities-match",
+   "target": "resolve-discrepancy",
+   "label": "Mismatch",
+   "payload": "",
+   "kind": "exception",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Where quantities do not match, the warehouse resolves the discrepancy"
+    }
+   ]
+  },
+  {
+   "id": "e-resolve-discrepancy--verify-items",
+   "source": "resolve-discrepancy",
+   "target": "verify-items",
+   "label": "",
+   "payload": "",
+   "kind": "exception",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Where quantities do not match, the warehouse resolves the discrepancy"
+    }
+   ],
+   "note": "Checking again after a fix is assumed."
+  },
+  {
+   "id": "e-pack-order--ship-order",
+   "source": "pack-order",
+   "target": "ship-order",
+   "label": "",
+   "payload": "Packed order",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "packs and dispatches the order"
+    }
+   ]
+  },
+  {
+   "id": "e-ship-order--update-order",
+   "source": "ship-order",
+   "target": "update-order",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ],
+   "note": "Order of steps read from the order of sentences."
+  },
+  {
+   "id": "e-update-order--send-delivery-info",
+   "source": "update-order",
+   "target": "send-delivery-info",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Dispatch updates the order and sends delivery information"
+    }
+   ]
+  },
+  {
+   "id": "e-send-delivery-info--invoice-order",
+   "source": "send-delivery-info",
+   "target": "invoice-order",
+   "label": "",
+   "payload": "Fulfilled order",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Finance invoices fulfilled orders"
+    }
+   ],
+   "note": "Order of steps read from the order of sentences."
+  },
+  {
+   "id": "e-invoice-order--record-payment",
+   "source": "invoice-order",
+   "target": "record-payment",
+   "label": "",
+   "payload": "Invoice",
+   "kind": "flow",
+   "status": "stated",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Payment is received later"
+    }
+   ]
+  },
+  {
+   "id": "e-record-payment--order-complete",
+   "source": "record-payment",
+   "target": "order-complete",
+   "label": "",
+   "payload": "",
+   "kind": "flow",
+   "status": "inferred",
+   "evidence": [
+    {
+     "source_id": "$SOURCE",
+     "quote": "Payment is received later"
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "q-credit-release",
+   "text": "Who can release an order from credit hold, and what happens if it is not released?",
+   "why": "The source says held orders are not shipped, but names nobody who decides and no way out of a hold.",
+   "priority": "high",
+   "options": [
+    "The Credit Controller in Finance can release a hold up to £5,000. Above that the Finance Manager must approve. If it is not released within 5 working days, Sales tells the customer and the order is cancelled."
+   ],
+   "element_ids": [
+    "credit-decision",
+    "hold-order"
+   ],
+   "round": 1
+  },
+  {
+   "id": "q-substitution-consent",
+   "text": "Which substitutions need the customer's agreement, and who gets it?",
+   "why": "The source says 'certain substitutions' without saying which.",
+   "priority": "high",
+   "options": [
+    "Like-for-like swaps at the same price need no agreement. A different brand, pack size or price needs the customer's agreement by phone or email, and Sales gets it before picking."
+   ],
+   "element_ids": [
+    "customer-consent",
+    "propose-substitution",
+    "rule-sub-consent"
+   ],
+   "round": 1
+  },
+  {
+   "id": "q-no-stock",
+   "text": "What happens when there is no stock, no transfer and no acceptable substitute?",
+   "why": "The source covers shortages that can be fixed, not ones that cannot.",
+   "priority": "high",
+   "options": [
+    "Short lines go on back order and the rest of the order ships. Sales tells the customer. The same applies if the customer declines a substitute."
+   ],
+   "element_ids": [
+    "shortage-option",
+    "customer-consent"
+   ],
+   "round": 1
+  },
+  {
+   "id": "q-discrepancy",
+   "text": "Who is accountable for resolving a quantity mismatch, and are items checked again afterwards?",
+   "why": "'The warehouse' resolves it, but no person is named and the next step is not stated.",
+   "priority": "high",
+   "options": [
+    "The Warehouse Supervisor owns it. They recount and correct the pick, then the items are verified again before packing. If the stock record was wrong they raise a stock adjustment."
+   ],
+   "element_ids": [
+    "resolve-discrepancy",
+    "e-resolve-discrepancy--verify-items"
+   ],
+   "round": 1
+  },
+  {
+   "id": "q-dispatch",
+   "text": "Is Dispatch a separate team or part of the Warehouse?",
+   "why": "The source says the warehouse dispatches the order, then says Dispatch updates it.",
+   "priority": "medium",
+   "options": [
+    "Dispatch is a separate team. The warehouse hands over packed orders at the loading bay and Dispatch sends them out.",
+    "Dispatch is part of the Warehouse. The same team packs, sends out and updates the order."
+   ],
+   "element_ids": [
+    "dispatch",
+    "ship-order"
+   ],
+   "round": 1
+  }
+ ],
+ "issues": [
+  {
+   "id": "i-dispatch",
+   "kind": "contradiction",
+   "title": "Two owners named for dispatch",
+   "detail": "'The warehouse ... packs and dispatches the order' and 'Dispatch updates the order'.",
+   "severity": "medium",
+   "element_ids": [
+    "ship-order",
+    "dispatch"
+   ],
+   "question_id": "q-dispatch"
+  },
+  {
+   "id": "i-credit-order",
+   "kind": "assumption",
+   "title": "Credit is assumed to be cleared before stock is checked",
+   "detail": "The source only says held orders are not shipped. Allocating stock while credit is being checked may be allowed.",
+   "severity": "medium",
+   "element_ids": [
+    "e-credit-decision--check-stock",
+    "e-overdue-check--check-stock"
+   ]
+  }
+ ]
+}

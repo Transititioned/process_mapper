@@ -1,0 +1,512 @@
+{
+ "_about": "Fictional prepared answers for the sample. Applied only when the submitted answer matches one of these.",
+ "answers": {
+  "q-credit-release": [
+   {
+    "answer": "The Credit Controller in Finance can release a hold up to £5,000. Above that the Finance Manager must approve. If it is not released within 5 working days, Sales tells the customer and the order is cancelled.",
+    "proposal": {
+     "rules": [
+      {
+       "id": "rule-credit-limit",
+       "text": "The Credit Controller can release holds up to £5,000. Above that the Finance Manager approves.",
+       "node_ids": [
+        "credit-decision"
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "id": "credit-decision",
+       "label": "Release credit hold?",
+       "role_id": "finance",
+       "description": "Credit Controller up to £5,000; Finance Manager above that"
+      },
+      {
+       "id": "hold-order",
+       "label": "Hold order for up to 5 working days",
+       "role_id": "finance"
+      },
+      {
+       "id": "hold-released",
+       "label": "Released within 5 working days?",
+       "type": "decision",
+       "parent_id": "check-credit",
+       "role_id": "finance",
+       "order": 81,
+       "exception": true
+      },
+      {
+       "id": "cancel-held-order",
+       "label": "Tell customer order is cancelled",
+       "type": "task",
+       "parent_id": "check-credit",
+       "role_id": "sales",
+       "order": 82,
+       "exception": true
+      },
+      {
+       "id": "order-cancelled",
+       "label": "Order cancelled",
+       "type": "end",
+       "parent_id": "check-credit",
+       "role_id": "sales",
+       "order": 83,
+       "exception": true
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-credit-decision--check-stock"
+      },
+      {
+       "id": "e-credit-decision--hold-order"
+      },
+      {
+       "id": "e-hold-order--hold-released",
+       "source": "hold-order",
+       "target": "hold-released",
+       "label": "",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-hold-released--check-stock",
+       "source": "hold-released",
+       "target": "check-stock",
+       "label": "Yes",
+       "payload": "Credit released late",
+       "kind": "exception"
+      },
+      {
+       "id": "e-hold-released--cancel-held-order",
+       "source": "hold-released",
+       "target": "cancel-held-order",
+       "label": "No",
+       "payload": "Hold not released",
+       "kind": "exception"
+      },
+      {
+       "id": "e-cancel-held-order--order-cancelled",
+       "source": "cancel-held-order",
+       "target": "order-cancelled",
+       "label": "",
+       "payload": "",
+       "kind": "exception"
+      }
+     ]
+    }
+   }
+  ],
+  "q-substitution-consent": [
+   {
+    "answer": "Like-for-like swaps at the same price need no agreement. A different brand, pack size or price needs the customer's agreement by phone or email, and Sales gets it before picking.",
+    "proposal": {
+     "rules": [
+      {
+       "id": "rule-sub-consent",
+       "text": "A substitute with a different brand, pack size or price needs the customer's agreement before picking. Like-for-like swaps at the same price do not.",
+       "node_ids": [
+        "customer-consent",
+        "consent-needed"
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "id": "consent-needed",
+       "label": "Customer agreement needed?",
+       "type": "decision",
+       "parent_id": "resolve-shortage",
+       "role_id": "sales",
+       "order": 135,
+       "exception": true
+      },
+      {
+       "id": "propose-substitution",
+       "label": "Ask customer to agree substitute",
+       "role_id": "sales",
+       "description": "By phone or email, before picking"
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-shortage-option--propose-substitution",
+       "target": "consent-needed"
+      },
+      {
+       "id": "e-consent-needed--propose-substitution",
+       "source": "consent-needed",
+       "target": "propose-substitution",
+       "label": "Yes",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-consent-needed--allocate-stock",
+       "source": "consent-needed",
+       "target": "allocate-stock",
+       "label": "No",
+       "payload": "Like-for-like substitute",
+       "kind": "exception"
+      },
+      {
+       "id": "e-customer-consent--allocate-stock"
+      }
+     ]
+    }
+   }
+  ],
+  "q-no-stock": [
+   {
+    "answer": "Short lines go on back order and the rest of the order ships. Sales tells the customer. The same applies if the customer declines a substitute.",
+    "proposal": {
+     "nodes": [
+      {
+       "id": "back-order",
+       "label": "Put short lines on back order",
+       "type": "task",
+       "parent_id": "resolve-shortage",
+       "role_id": "warehouse",
+       "order": 151,
+       "exception": true,
+       "outputs": [
+        "Back order"
+       ]
+      },
+      {
+       "id": "tell-back-order",
+       "label": "Tell customer about back order",
+       "type": "task",
+       "parent_id": "resolve-shortage",
+       "role_id": "sales",
+       "order": 152,
+       "exception": true
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-shortage-option--back-order",
+       "source": "shortage-option",
+       "target": "back-order",
+       "label": "Nothing available",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-customer-consent--back-order",
+       "source": "customer-consent",
+       "target": "back-order",
+       "label": "Declined",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-back-order--tell-back-order",
+       "source": "back-order",
+       "target": "tell-back-order",
+       "label": "",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-tell-back-order--allocate-stock",
+       "source": "tell-back-order",
+       "target": "allocate-stock",
+       "label": "",
+       "payload": "Rest of order",
+       "kind": "exception"
+      }
+     ]
+    }
+   }
+  ],
+  "q-discrepancy": [
+   {
+    "answer": "The Warehouse Supervisor owns it. They recount and correct the pick, then the items are verified again before packing. If the stock record was wrong they raise a stock adjustment.",
+    "proposal": {
+     "nodes": [
+      {
+       "id": "resolve-discrepancy",
+       "role_id": "warehouse",
+       "description": "Warehouse Supervisor is accountable: recount and correct the pick. Raise a stock adjustment if the stock record was wrong",
+       "outputs": [
+        "Stock adjustment (if needed)"
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-resolve-discrepancy--verify-items",
+       "label": "Check again"
+      }
+     ]
+    }
+   }
+  ],
+  "q-dispatch": [
+   {
+    "answer": "Dispatch is a separate team. The warehouse hands over packed orders at the loading bay and Dispatch sends them out.",
+    "proposal": {
+     "roles": [
+      {
+       "id": "dispatch"
+      }
+     ],
+     "nodes": [
+      {
+       "id": "ship-order",
+       "role_id": "dispatch",
+       "description": "Warehouse hands over packed orders at the loading bay"
+      },
+      {
+       "id": "dispatch-order",
+       "role_id": "dispatch"
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-pack-order--ship-order"
+      }
+     ],
+     "resolve_issue_ids": [
+      "i-dispatch"
+     ]
+    }
+   },
+   {
+    "answer": "Dispatch is part of the Warehouse. The same team packs, sends out and updates the order.",
+    "proposal": {
+     "nodes": [
+      {
+       "id": "dispatch-order",
+       "role_id": "warehouse"
+      },
+      {
+       "id": "ship-order",
+       "role_id": "warehouse"
+      },
+      {
+       "id": "update-order",
+       "role_id": "warehouse"
+      },
+      {
+       "id": "send-delivery-info",
+       "role_id": "warehouse"
+      }
+     ],
+     "remove_ids": [
+      "dispatch"
+     ],
+     "resolve_issue_ids": [
+      "i-dispatch"
+     ]
+    }
+   }
+  ],
+  "q-invalid-order": [
+   {
+    "answer": "Sales contacts the customer to correct the order, then validates it again.",
+    "proposal": {
+     "nodes": [
+      {
+       "id": "order-valid",
+       "label": "Order complete and correct?",
+       "type": "decision",
+       "parent_id": "receive-order",
+       "role_id": "sales",
+       "order": 32
+      },
+      {
+       "id": "correct-order",
+       "label": "Correct order with customer",
+       "type": "task",
+       "parent_id": "receive-order",
+       "role_id": "sales",
+       "order": 34,
+       "exception": true
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-validate-order--overdue-check",
+       "source": "order-valid",
+       "label": "Yes"
+      },
+      {
+       "id": "e-validate-order--order-valid",
+       "source": "validate-order",
+       "target": "order-valid",
+       "label": "",
+       "payload": "",
+       "kind": "flow"
+      },
+      {
+       "id": "e-order-valid--correct-order",
+       "source": "order-valid",
+       "target": "correct-order",
+       "label": "No",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-correct-order--validate-order",
+       "source": "correct-order",
+       "target": "validate-order",
+       "label": "Validate again",
+       "payload": "",
+       "kind": "exception"
+      }
+     ]
+    }
+   }
+  ],
+  "q-late-payment": [
+   {
+    "answer": "Finance sends a reminder 7 days after the due date. If it is still unpaid after 30 days the account is marked overdue.",
+    "proposal": {
+     "rules": [
+      {
+       "id": "rule-overdue",
+       "text": "An account is marked overdue when payment is 30 days late.",
+       "node_ids": [
+        "payment-on-time",
+        "mark-overdue"
+       ]
+      }
+     ],
+     "nodes": [
+      {
+       "id": "payment-on-time",
+       "label": "Paid by due date?",
+       "type": "decision",
+       "parent_id": "receive-payment",
+       "role_id": "finance",
+       "order": 285
+      },
+      {
+       "id": "send-reminder",
+       "label": "Send payment reminder",
+       "type": "task",
+       "parent_id": "receive-payment",
+       "role_id": "finance",
+       "order": 286,
+       "exception": true,
+       "description": "7 days after the due date"
+      },
+      {
+       "id": "paid-after-reminder",
+       "label": "Paid within 30 days?",
+       "type": "decision",
+       "parent_id": "receive-payment",
+       "role_id": "finance",
+       "order": 287,
+       "exception": true
+      },
+      {
+       "id": "mark-overdue",
+       "label": "Mark account overdue",
+       "type": "task",
+       "parent_id": "receive-payment",
+       "role_id": "finance",
+       "order": 288,
+       "exception": true
+      },
+      {
+       "id": "account-overdue",
+       "label": "Account marked overdue",
+       "type": "end",
+       "parent_id": "receive-payment",
+       "role_id": "finance",
+       "order": 289,
+       "exception": true
+      }
+     ],
+     "edges": [
+      {
+       "id": "e-invoice-order--record-payment",
+       "source": "payment-on-time",
+       "label": "Yes",
+       "payload": "Payment"
+      },
+      {
+       "id": "e-invoice-order--payment-on-time",
+       "source": "invoice-order",
+       "target": "payment-on-time",
+       "label": "",
+       "payload": "Invoice",
+       "kind": "flow"
+      },
+      {
+       "id": "e-payment-on-time--send-reminder",
+       "source": "payment-on-time",
+       "target": "send-reminder",
+       "label": "No",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-send-reminder--paid-after-reminder",
+       "source": "send-reminder",
+       "target": "paid-after-reminder",
+       "label": "",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-paid-after-reminder--record-payment",
+       "source": "paid-after-reminder",
+       "target": "record-payment",
+       "label": "Yes",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-paid-after-reminder--mark-overdue",
+       "source": "paid-after-reminder",
+       "target": "mark-overdue",
+       "label": "No",
+       "payload": "",
+       "kind": "exception"
+      },
+      {
+       "id": "e-mark-overdue--account-overdue",
+       "source": "mark-overdue",
+       "target": "account-overdue",
+       "label": "",
+       "payload": "",
+       "kind": "exception"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "round_2": [
+  {
+   "id": "q-invalid-order",
+   "text": "What happens when Sales finds an order is incomplete or wrong?",
+   "why": "Validation is stated, but only its successful outcome.",
+   "priority": "medium",
+   "options": [
+    "Sales contacts the customer to correct the order, then validates it again."
+   ],
+   "element_ids": [
+    "validate-order"
+   ],
+   "round": 2
+  },
+  {
+   "id": "q-late-payment",
+   "text": "What happens if payment does not arrive by the due date?",
+   "why": "Overdue accounts drive the credit check, but nothing says how an account becomes overdue.",
+   "priority": "medium",
+   "options": [
+    "Finance sends a reminder 7 days after the due date. If it is still unpaid after 30 days the account is marked overdue."
+   ],
+   "element_ids": [
+    "record-payment"
+   ],
+   "round": 2
+  }
+ ]
+}

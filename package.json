@@ -1,0 +1,8 @@
+{
+  "name": "workfriend-ui-tests",
+  "private": true,
+  "description": "Browser tests only. The app itself needs no Node.",
+  "type": "module",
+  "scripts": { "e2e": "node --test \"tests/e2e/*.test.mjs\"" },
+  "devDependencies": { "playwright": "^1.50.0" }
+}
